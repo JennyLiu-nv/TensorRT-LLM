@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+import sys
 from typing import Dict, List, NamedTuple, Optional
 
 import pytest
@@ -138,6 +139,10 @@ SPEC_DEC_REAL_DATASET_MODELS = {
     "nemotron_3.5_lightning_30b_bf16_mtp": "cnn_dailymail",
     "gpt_oss_120b_eagle3": "cnn_dailymail",
     "qwen3.6_35b_a3b_fp4_mtp": "cnn_dailymail",
+}
+
+BENCH_REAL_DATASET_MODELS = {
+    "qwen3_235b_a22b_fp4_eagle3": "cnn_dailymail",
 }
 
 # All spec-decoding models (MTP, Eagle3, etc.). Used to skip --ignore-eos in
@@ -1148,6 +1153,30 @@ class MultiMetricPerfTest(AbstractPerfScriptTestClass):
             ostdev = 0
             dataset_path = os.path.join(engine_dir, "synthetic_data.json")
             if self._config.runtime == "bench":
+                dataset_source = BENCH_REAL_DATASET_MODELS.get(
+                    self._config.model_name)
+                if dataset_source:
+                    data_cmd = [
+                        sys.executable,
+                        os.path.join(os.path.dirname(__file__),
+                                     "prepare_real_text_dataset.py"),
+                        "--tokenizer",
+                        tokenizer_dir,
+                        "--dataset",
+                        os.path.join(llm_models_root(), "datasets",
+                                     dataset_source),
+                        "--output",
+                        dataset_path,
+                        "--input-len",
+                        str(input_len),
+                        "--output-len",
+                        str(output_len),
+                        "--num-requests",
+                        str(self._config.num_reqs),
+                    ]
+                    if self._config.model_name in TRUST_REMOTE_CODE_MODELS:
+                        data_cmd.append("--trust-remote-code")
+                    return data_cmd
                 data_cmd += [
                     "trtllm-bench",
                     f"--model={tokenizer_dir}",

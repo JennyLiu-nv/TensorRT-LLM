@@ -33,7 +33,16 @@ data_cmd += [
 ]
 ```
 
+The `qwen3_235b_a22b_fp4_eagle3` bench case uses real CNN/DailyMail 3.0.0
+validation articles from `${LLM_MODELS_ROOT}/datasets/cnn_dailymail`, prepared by
+`prepare_real_text_dataset.py`. Articles shorter than the requested input length
+are skipped; longer articles are tokenized with the target model's tokenizer and
+truncated to that length. The requested output length and benchmark settings are
+preserved. Establish a real-text baseline rather than comparing against earlier
+random-token results for this case.
+
 #### With LoRA
+
 ```python
 "trtllm-bench", f"--model={tokenizer_dir}",
     "prepare-dataset", "--output", dataset_path,
